@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 #include "keemash_mesh_root.h"
+#include "keemash_mesh_node.h"
 
 #include <stddef.h>
 #include <stdlib.h>
@@ -478,6 +479,7 @@ static void rel_poll_task(void *arg)
 esp_err_t mesh_v2_root_init(void)
 {
 	if (s_rel) return ESP_OK;
+	keemash_ota_self_confirm_arm();
 	if (!s_rel_lock) {
 		s_rel_lock = xSemaphoreCreateRecursiveMutex();
 		if (!s_rel_lock) return ESP_ERR_NO_MEM;

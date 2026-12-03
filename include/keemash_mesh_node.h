@@ -16,6 +16,10 @@ extern "C" {
 void mesh_v2_node_init(const char *tag);
 void mesh_v2_node_on_mesh_connected(void);
 void mesh_v2_node_on_mesh_disconnected(void);
+// Arm the one-shot OTA image self-confirmation (mark_app_valid_cancel_
+// rollback after 45 s of healthy runtime). Safe to call from node or
+// root init; idempotent per boot.
+void keemash_ota_self_confirm_arm(void);
 // Wedge watchdog introspection: ms since the last validated V2 frame
 // from the root (0 when none yet). See CONFIG_KEEMASH_WEDGE_WATCHDOG.
 uint32_t keemash_mesh_wedge_silence_ms(void);

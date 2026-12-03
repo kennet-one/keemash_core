@@ -116,6 +116,48 @@ static uint32_t s_tunnel_replay_count = 0;
  */
 static volatile TickType_t s_wedge_progress_tick = 0;
 static esp_timer_handle_t s_wedge_timer = NULL;
+
+/*
+ * OTA image self-confirmation (2026-12-03, esp_mixer incident):
+ * every child runs CONFIG_BOOTLOADER_APP_ROLLBACK_ENABLE=y, but nothing
+ * ever called esp_ota_mark_app_valid_cancel_rollback(), so each OTA image
+ * stayed ESP_OTA_IMG_PENDING_VERIFY forever. esp_mixer ran fine for days,
+ * crashed once (2026-12-02 18:42) and the bootloader silently rolled it
+ * back to a stale pre-V2 slot - the zone feed died for hours while the
+ * node still pinged "online". A one-shot timer confirms the running
+ * image after 45 s of healthy runtime (init + telemetry running); an
+ * image that crashes inside the window still rolls back honestly.
+ */
+static esp_timer_handle_t s_ota_confirm_timer = NULL;
+
+static void ota_self_confirm_cb(void *arg)
+{
+	esp_err_t err = esp_ota_mark_app_valid_cancel_rollback();
+	/* Harmless no-op (logged error) when running from factory or the
+	 * image is already confirmed. */
+	ESP_LOGI(TAG, "OTA: self-confirm running image err=%d (%s)",
+		 (int)err, esp_err_to_name(err));
+}
+
+void keemash_ota_self_confirm_arm(void)
+{
+	if (s_ota_confirm_timer) {
+		return; /* already armed this boot */
+	}
+	const esp_timer_create_args_t args = {
+		.callback = ota_self_confirm_cb,
+		.name = "ota_confirm",
+		.skip_unhandled_events = true,
+	};
+	if (esp_timer_create(&args, &s_ota_confirm_timer) == ESP_OK) {
+		(void)esp_timer_start_once(s_ota_confirm_timer,
+					   45U * 1000U * 1000U);
+	} else {
+		s_ota_confirm_timer = NULL;
+		ESP_LOGW(TAG, "OTA self-confirm disabled: no timer");
+	}
+}
+
 #if CONFIG_KEEMASH_WEDGE_WATCHDOG
 static uint32_t s_wedge_reboot_count(void)
 {
@@ -1174,6 +1216,7 @@ void mesh_v2_node_init(const char *tag)
 		task_cpu_prime();
 	}
 	ESP_ERROR_CHECK_WITHOUT_ABORT(reliable_init());
+	keemash_ota_self_confirm_arm();
 }
 
 void mesh_v2_node_on_mesh_connected(void)
