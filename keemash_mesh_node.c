@@ -240,7 +240,7 @@ typedef struct {
 	bool has_operation_id;
 	mesh_v2_operation_id_t operation_id;
 	uint8_t status;
-	char result[48];
+	char result[64];
 } command_cache_t;
 
 static command_cache_t s_command_cache[32];
