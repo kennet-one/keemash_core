@@ -646,7 +646,7 @@ static void deliver_fragment(keemash_rel_ctx_t *ctx, peer_state_t *peer,
 				    MESH_V2_LOST_REASON_OVERFLOW, first, last);
 		return;
 	}
-	size_t offset = (size_t)rh->fragment_index * MESH_V2_RELIABLE_INNER_MAX;
+	size_t offset = (size_t)rh->fragment_index * MESH_V2_RELIABLE_FRAG_MAX;
 	memcpy(slot->data + offset, payload, rh->payload_len);
 	slot->fragment_len[rh->fragment_index] = rh->payload_len;
 	slot->received_mask |= (uint16_t)(1U << rh->fragment_index);
@@ -997,8 +997,8 @@ esp_err_t keemash_rel_submit(keemash_rel_ctx_t *ctx, const uint8_t peer_mac[6],
 	}
 	peer_state_t *peer = peer_find(ctx, peer_mac, false);
 	if (!peer || !peer->ready) return ESP_ERR_INVALID_STATE;
-	uint8_t fragments = (uint8_t)((payload_len + MESH_V2_RELIABLE_INNER_MAX - 1U) /
-				      MESH_V2_RELIABLE_INNER_MAX);
+	uint8_t fragments = (uint8_t)((payload_len + MESH_V2_RELIABLE_FRAG_MAX - 1U) /
+				      MESH_V2_RELIABLE_FRAG_MAX);
 	if (fragments == 0 || fragments > MESH_V2_RELIABLE_MAX_FRAGMENTS) {
 		return ESP_ERR_INVALID_SIZE;
 	}
@@ -1041,9 +1041,9 @@ esp_err_t keemash_rel_submit(keemash_rel_ctx_t *ctx, const uint8_t peer_mac[6],
 		mesh_v2_hdr_t *h = (mesh_v2_hdr_t *)slot->bytes;
 		mesh_v2_reliable_hdr_t *rh =
 			(mesh_v2_reliable_hdr_t *)(slot->bytes + sizeof(*h));
-		size_t offset = (size_t)i * MESH_V2_RELIABLE_INNER_MAX;
+		size_t offset = (size_t)i * MESH_V2_RELIABLE_FRAG_MAX;
 		size_t chunk = payload_len - offset;
-		if (chunk > MESH_V2_RELIABLE_INNER_MAX) chunk = MESH_V2_RELIABLE_INNER_MAX;
+		if (chunk > MESH_V2_RELIABLE_FRAG_MAX) chunk = MESH_V2_RELIABLE_FRAG_MAX;
 		h->magic = MESH_PKT_MAGIC;
 		h->version = MESH_PKT_VERSION_V2;
 		h->type = MESH_V2_TYPE_RELIABLE_DATA;

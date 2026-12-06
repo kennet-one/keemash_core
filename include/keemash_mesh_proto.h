@@ -90,7 +90,7 @@ extern "C" {
 
 #define MESH_V2_FLAG_REPLAY		0x01
 
-#define MESH_V2_PACKET_MAX		224
+#define MESH_V2_PACKET_MAX		246
 #define MESH_V2_PAYLOAD_MAX		192
 #define MESH_V2_TAG_MAX			16
 #define MESH_V2_LOG_LINE_MAX		176
@@ -115,7 +115,13 @@ extern "C" {
 #define MESH_V2_RELIABLE_PROFILE_VERSION	1
 #define MESH_V2_RELIABLE_WINDOW		32
 #define MESH_V2_RELIABLE_MAX_FRAGMENTS	16
-#define MESH_V2_RELIABLE_INNER_MAX	152
+#define MESH_V2_RELIABLE_INNER_MAX	174
+/* Fragment stride for MULTI-fragment reliable messages (OTA data etc.).
+ * Pinned to the pre-widening inner size so a widened root can still push
+ * OTA to children built with MESH_V2_RELIABLE_INNER_MAX == 152: every
+ * fragment frame stays <= 224 bytes total, which old receive paths accept.
+ * Single-frame payloads (control, log lines) may use the full 174. */
+#define MESH_V2_RELIABLE_FRAG_MAX	152
 
 #define MESH_V2_RELIABLE_FLAG_REPLAY	0x01
 #define MESH_V2_RELIABLE_FLAG_FRAGMENT	0x02
@@ -164,7 +170,7 @@ extern "C" {
 #define MESH_V2_TUNNEL_CHANNEL_MAX	9
 #define MESH_V2_TUNNEL_REPLAY_RING_SIZE	8
 #define MESH_V2_TUNNEL_INNER_MAX	156
-#define MESH_V2_TUNNEL_LOG_LINE_MAX	128
+#define MESH_V2_TUNNEL_LOG_LINE_MAX	150
 #define MESH_V2_TASK_NAME_MAX		16
 #define MESH_V2_TASK_SNAPSHOT_MAX_ENTRIES	4
 
