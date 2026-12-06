@@ -30,7 +30,15 @@ static const char *TAG = "mesh_ota";
  * minutes (the "наглухо" wedge, 2026-11-27). With 1024-byte chunks a live
  * transfer moves bytes at least every few seconds; 120 s of silence means
  * the sender is gone. */
-#define MESH_OTA_V2_RX_TIMEOUT_MS	120000U
+/* 2026-12-06: 120 s -> 480 s. The root retries a lost chunk for up to
+ * 6 x 30 s (REMOTE_OTA_V2_SEND_RETRIES budget); during a ~2 min radio
+ * blackout (observed on esp_scope pushes: bidirectional deafness, no
+ * wifi events, root HTTP also down) the child killed the session at
+ * 120 s, so the root's remaining budget hit "not active" and the whole
+ * image push restarted from zero. 480 s lets the root ride out the
+ * blackout and resume mid-image. The root never relies on the session
+ * living that long - it always aborts explicitly on its own failure. */
+#define MESH_OTA_V2_RX_TIMEOUT_MS	480000U
 /* Staleness horizon for the lock-free liveness snapshot used by
  * keemash_mesh_ota_receiver_active() when the OTA lock is busy/stuck. */
 #define MESH_OTA_STALE_MS		120000U
